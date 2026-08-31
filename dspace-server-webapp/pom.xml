@@ -35,7 +35,7 @@
                 <artifactId>maven-war-plugin</artifactId>
                 <configuration>
                     <attachClasses>true</attachClasses>
-                    <warName>server</warName>
+                    <warName>serverpanoro</warName>
                     <!-- Filter the web.xml (needed for IDE compatibility/debugging) -->
                     <filteringDeploymentDescriptors>true</filteringDeploymentDescriptors>
                     <outputDirectory>E:\apache-tomcat-10.1.43\webapps\</outputDirectory>

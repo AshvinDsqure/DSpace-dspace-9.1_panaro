@@ -75,6 +75,7 @@ public class Event implements Serializable {
     public static final int VIEW = 1 << 8; // destroy object
     public static final int LOGIN = 1 << 11; // object exits workspace/flow
     public static final int DOWNLOAD = 1 << 12; // destroy object
+
     public static final int SEARCH = 1 << 10; // object exits workspace/flow
 
     /**

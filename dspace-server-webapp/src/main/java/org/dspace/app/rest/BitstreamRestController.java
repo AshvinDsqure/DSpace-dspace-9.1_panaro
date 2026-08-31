@@ -157,8 +157,8 @@ public class BitstreamRestController {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return null;
         }
-        // Get EPerson
         EPerson currentUser = context.getCurrentUser();
+
 
         // Get bitstream metadata
         Long lastModified = bitstreamService.getLastModified(bit);
@@ -210,8 +210,8 @@ public class BitstreamRestController {
             if (authorizedByAccessToken) {
                 // Get input stream using temporary privileged context
                 bitstreamResource = new org.dspace.app.rest.utils.BitstreamResourceAccessByToken(name, uuid,
-                                currentUser != null ? currentUser.getID() : null,
-                                context.getSpecialGroupUuids(), citationEnabledForBitstream, accessToken);
+                        currentUser != null ? currentUser.getID() : null,
+                        context.getSpecialGroupUuids(), citationEnabledForBitstream, accessToken);
             } else {
                 // Get input stream using default user/group authorization
                 bitstreamResource =
