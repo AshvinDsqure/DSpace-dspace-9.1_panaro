@@ -85,7 +85,7 @@ public class BookMarkConverter extends DSpaceObjectConverter<BookMark, BookMarkR
             obj.setItem(itemConverter.convert(rest.getItemRest(), context));
         }
         if (rest.getStatus() != null) {
-            System.out.println("status::"+rest.getStatus());
+            //System.out.println("status::"+rest.getStatus());
             obj.setStatus(rest.getStatus());
         }
         return obj;

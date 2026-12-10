@@ -6181,6 +6181,11 @@ public class EventDAOImpl extends AbstractHibernateDAO<Event> implements EventDA
 
     @Override
     public List<Object[]> findAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user, Integer action) throws SQLException {
+        return findAllByCurrentDate(context, limit, offset, startDate, endDate, user, action, null, null, null);
+    }
+
+    @Override
+    public List<Object[]> findAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user, Integer action, String usertype, String schoolname, String province) throws SQLException {
         // Building the SQL query
         StringBuilder queryStringBuilder = new StringBuilder("select  CAST(e.uuid AS VARCHAR) AS uuid,\n" +
                 "e.title,\n" +
@@ -6188,16 +6193,29 @@ public class EventDAOImpl extends AbstractHibernateDAO<Event> implements EventDA
                 "e.action,\n" +
                 "e.dspaceobjecttype,\n" +
                 "CAST(e.userid AS VARCHAR) AS userid,\n" +
-                "CAST(e.dspaceobjectid AS VARCHAR) AS dspaceobjectid\n" +
-                "from public.event e where 1=1");
+                "CAST(e.dspaceobjectid AS VARCHAR) AS dspaceobjectid,\n" +
+                "e.schoolname,\n" +
+                "e.province\n" +
+                "from public.event e where 1=1 ");
         if (startDate != null && endDate != null) {
             queryStringBuilder.append(" and (e.action_date between '"+startDate+"' and '"+endDate+" 23:23:59') ");
+        }else {
+            System.out.println("startDate or endDate is null, using default date range for the current week.");
         }
         if (user != null&&user.getID()!=null) {
             queryStringBuilder.append("and e.userid='"+user.getID()+"'");
         }
         if(action!=null) {
             queryStringBuilder.append("and  e.action ='"+action+"'");
+        }
+        if (usertype != null && !usertype.trim().isEmpty()) {
+            queryStringBuilder.append(" and e.usertype = '"+usertype+"'");
+        }
+        if (schoolname != null && !schoolname.trim().isEmpty()) {
+            queryStringBuilder.append(" and e.schoolname = '"+schoolname+"'");
+        }
+        if (province != null && !province.trim().isEmpty()) {
+            queryStringBuilder.append(" and e.province = '"+province+"'");
         }
         queryStringBuilder.append(" ORDER BY e.action_date DESC");
         if(offset!=null && limit!=null){
@@ -6211,7 +6229,12 @@ public class EventDAOImpl extends AbstractHibernateDAO<Event> implements EventDA
 
     @Override
     public int countfindAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user,Integer action) throws SQLException {
-        StringBuilder queryStringBuilder = new StringBuilder("select count(*) from public.event e where 1=1");
+        return countfindAllByCurrentDate(context, limit, offset, startDate, endDate, user, action, null, null, null);
+    }
+
+    @Override
+    public int countfindAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user,Integer action, String usertype, String schoolname, String province) throws SQLException {
+        StringBuilder queryStringBuilder = new StringBuilder("select count(*) from public.event e where 1=1 ");
         if (startDate != null && endDate != null) {
             queryStringBuilder.append(" and (e.action_date between '"+startDate+"' and '"+endDate+" 23:23:59') ");
         }
@@ -6220,6 +6243,15 @@ public class EventDAOImpl extends AbstractHibernateDAO<Event> implements EventDA
         }
         if(action!=null) {
             queryStringBuilder.append("and  e.action ='"+action+"'");
+        }
+        if (usertype != null && !usertype.trim().isEmpty()) {
+            queryStringBuilder.append(" and e.usertype = '"+usertype+"'");
+        }
+        if (schoolname != null && !schoolname.trim().isEmpty()) {
+            queryStringBuilder.append(" and e.schoolname = '"+schoolname+"'");
+        }
+        if (province != null && !province.trim().isEmpty()) {
+            queryStringBuilder.append(" and e.province = '"+province+"'");
         }
         System.out.println("sql count:::"+queryStringBuilder.toString());
         return Integer.parseInt(createSQLQuery(context, queryStringBuilder.toString()).uniqueResult().toString());
@@ -6841,5 +6873,92 @@ public class EventDAOImpl extends AbstractHibernateDAO<Event> implements EventDA
                 return dtoList;
             }
         }
+    }
+
+    @Override
+    public List<String> getByType(Context context, Integer type) throws SQLException {
+        try {
+            if (type == null) {
+                return new ArrayList<>();
+            }
+            // type = 1 -> usertype
+            // type = 2 -> schoolname (to be implemented later)
+            // type = 3 -> province   (to be implemented later)
+            if (type == 1) {
+                Query query = createQuery(context,
+                        "SELECT DISTINCT e.usertype FROM Event e " +
+                        "WHERE e.usertype IS NOT NULL AND e.usertype <> '' " +
+                        "ORDER BY e.usertype ASC");
+                return query.getResultList();
+            }else  if (type == 2) {
+                Query query = createQuery(context,
+                        "SELECT DISTINCT e.schoolname FROM Event e " +
+                                "WHERE e.schoolname IS NOT NULL AND e.schoolname <> '' " +
+                                "ORDER BY e.schoolname ASC");
+                return query.getResultList();
+            }else  if (type == 3) {
+                Query query = createQuery(context,
+                        "SELECT DISTINCT e.province FROM Event e " +
+                                "WHERE e.province IS NOT NULL AND e.province <> '' " +
+                                "ORDER BY e.province ASC");
+                return query.getResultList();
+            }
+
+            // type 2 and 3 are not implemented yet; return an empty list until added
+            return new ArrayList<>();
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.out.println("in error " + e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
+    @Override
+    public List<Object[]> findActivityByType(Context context, String type) throws SQLException {
+        return findActivityByType(context, type, null, null, null, null, null, null, null);
+    }
+
+    @Override
+    public List<Object[]> findActivityByType(Context context, String type, Date startDate, Date endDate,
+                                             EPerson user, Integer action, String usertype,
+                                             String schoolname, String province) throws SQLException {
+        StringBuilder queryStringBuilder = new StringBuilder();
+        if ("schoolname".equalsIgnoreCase(type)) {
+            queryStringBuilder.append("SELECT schoolname, action, COUNT(*) AS number_of_activities\n" +
+                    "FROM event\n");
+        } else if ("province".equalsIgnoreCase(type)) {
+            queryStringBuilder.append("SELECT province, action, COUNT(*) AS number_of_activities\n" +
+                    "FROM event\n");
+        } else {
+            return new ArrayList<>();
+        }
+        queryStringBuilder.append(" WHERE 1=1 ");
+        if (startDate != null && endDate != null) {
+            queryStringBuilder.append(" and (action_date between '" + startDate + "' and '" + endDate + " 23:23:59') ");
+        }
+        if (user != null && user.getID() != null) {
+            queryStringBuilder.append(" and userid='" + user.getID() + "'");
+        }
+        if (action != null) {
+            queryStringBuilder.append(" and action='" + action + "'");
+        }
+        if (usertype != null && !usertype.trim().isEmpty()) {
+            queryStringBuilder.append(" and usertype = '" + usertype + "'");
+        }
+        if (schoolname != null && !schoolname.trim().isEmpty()) {
+            queryStringBuilder.append(" and schoolname = '" + schoolname + "'");
+        }
+        if (province != null && !province.trim().isEmpty()) {
+            queryStringBuilder.append(" and province = '" + province + "'");
+        }
+        if ("schoolname".equalsIgnoreCase(type)) {
+            queryStringBuilder.append("\nGROUP BY schoolname, action\n" +
+                    "ORDER BY schoolname, number_of_activities DESC");
+        } else {
+            queryStringBuilder.append("\nGROUP BY province, action\n" +
+                    "ORDER BY province, number_of_activities DESC");
+        }
+        System.out.println("sql ::" + queryStringBuilder.toString());
+        return (List<Object[]>) createSQLQuery(context, queryStringBuilder.toString()).getResultList();
     }
 }

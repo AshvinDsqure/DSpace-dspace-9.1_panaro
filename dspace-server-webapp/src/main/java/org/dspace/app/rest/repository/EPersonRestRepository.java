@@ -9,6 +9,7 @@ package org.dspace.app.rest.repository;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -63,7 +64,7 @@ import org.springframework.stereotype.Component;
 
 @Component(EPersonRest.CATEGORY + "." + EPersonRest.PLURAL_NAME)
 public class EPersonRestRepository extends DSpaceObjectRestRepository<EPerson, EPersonRest>
-                                   implements InitializingBean {
+        implements InitializingBean {
 
     private static final Logger log = LogManager.getLogger();
 
@@ -163,33 +164,33 @@ public class EPersonRestRepository extends DSpaceObjectRestRepository<EPerson, E
      * @throws SQLException         If something goes wrong
      */
     private EPersonRest createAndReturn(Context context, EPersonRest epersonRest, String token)
-        throws AuthorizeException, SQLException {
+            throws AuthorizeException, SQLException {
         if (!AuthorizeUtil.authorizeNewAccountRegistration(context, requestService
-            .getCurrentRequest().getHttpServletRequest())) {
+                .getCurrentRequest().getHttpServletRequest())) {
             throw new DSpaceBadRequestException(
-                "Registration is disabled, you are not authorized to create a new Authorization");
+                    "Registration is disabled, you are not authorized to create a new Authorization");
         }
         RegistrationData registrationData = registrationDataService.findByToken(context, token);
         if (registrationData == null) {
             throw new DSpaceBadRequestException("The token given as parameter: " + token + " does not exist" +
-                                                " in the database");
+                    " in the database");
         }
         if (es.findByEmail(context, registrationData.getEmail()) != null) {
             throw new DSpaceBadRequestException("The token given already contains an email address that resolves" +
-                                                " to an eperson");
+                    " to an eperson");
         }
         String emailFromJson = epersonRest.getEmail();
         if (StringUtils.isNotBlank(emailFromJson)) {
             if (!StringUtils.equalsIgnoreCase(registrationData.getEmail(), emailFromJson)) {
                 throw new DSpaceBadRequestException("The email resulting from the token does not match the email given"
-                                                        + " in the json body. Email from token: " +
-                                                    registrationData.getEmail() + " email from the json body: "
-                                                    + emailFromJson);
+                        + " in the json body. Email from token: " +
+                        registrationData.getEmail() + " email from the json body: "
+                        + emailFromJson);
             }
         }
         if (epersonRest.isSelfRegistered() != null && !epersonRest.isSelfRegistered()) {
             throw new DSpaceBadRequestException("The self registered property cannot be set to false using this method"
-                                                    + " with a token");
+                    + " with a token");
         }
         checkRequiredProperties(registrationData, epersonRest);
         // We'll turn off authorisation system because this call isn't admin based as it's token based
@@ -210,7 +211,7 @@ public class EPersonRestRepository extends DSpaceObjectRestRepository<EPerson, E
             List<MetadataValueRest> epersonFirstName = metadataRest.getMap().get("eperson.firstname");
             List<MetadataValueRest> epersonLastName = metadataRest.getMap().get("eperson.lastname");
             if (epersonFirstName == null || epersonLastName == null ||
-                epersonFirstName.isEmpty() || epersonLastName.isEmpty()) {
+                    epersonFirstName.isEmpty() || epersonLastName.isEmpty()) {
                 throw new EPersonNameNotProvidedException();
             }
         }
@@ -219,20 +220,20 @@ public class EPersonRestRepository extends DSpaceObjectRestRepository<EPerson, E
         String netId = epersonRest.getNetid();
         if (StringUtils.isBlank(password) && StringUtils.isBlank(netId)) {
             throw new DSpaceBadRequestException(
-                "You must provide a password or register using an external account"
+                    "You must provide a password or register using an external account"
             );
         }
 
         if (StringUtils.isBlank(password) && !canRegisterExternalAccount(registration, epersonRest)) {
             throw new DSpaceBadRequestException(
-                "Cannot register external account with netId: " + netId
+                    "Cannot register external account with netId: " + netId
             );
         }
     }
 
     private boolean canRegisterExternalAccount(RegistrationData registration, EPersonRest epersonRest) {
         return accountService.isTokenValidForCreation(registration) &&
-            StringUtils.equals(registration.getNetId(), epersonRest.getNetid());
+                StringUtils.equals(registration.getNetId(), epersonRest.getNetid());
     }
 
     @Override
@@ -299,13 +300,13 @@ public class EPersonRestRepository extends DSpaceObjectRestRepository<EPerson, E
     @PreAuthorize("hasAuthority('ADMIN') || hasAuthority('MANAGE_ACCESS_GROUP')")
     @SearchRestMethod(name = "byMetadata")
     public Page<EPersonRest> findByMetadata(@Parameter(value = "query", required = true) String query,
-            Pageable pageable) {
+                                            Pageable pageable) {
 
         try {
             Context context = obtainContext();
             long total = es.searchResultCount(context, query);
             List<EPerson> epersons = es.search(context, query, Math.toIntExact(pageable.getOffset()),
-                                                               Math.toIntExact(pageable.getPageSize()));
+                    Math.toIntExact(pageable.getPageSize()));
             return converter.toRestPage(epersons, pageable, total, utils.obtainProjection());
         } catch (SQLException e) {
             throw new RuntimeException(e.getMessage(), e);
@@ -325,16 +326,16 @@ public class EPersonRestRepository extends DSpaceObjectRestRepository<EPerson, E
     @PreAuthorize("hasAuthority('ADMIN') || hasAuthority('MANAGE_ACCESS_GROUP')")
     @SearchRestMethod(name = "isNotMemberOf")
     public Page<EPersonRest> findIsNotMemberOf(@Parameter(value = "group", required = true) UUID groupUUID,
-                                             @Parameter(value = "query", required = true) String query,
-                                             Pageable pageable) {
+                                               @Parameter(value = "query", required = true) String query,
+                                               Pageable pageable) {
 
         try {
             Context context = obtainContext();
             Group excludeGroup = groupService.find(context, groupUUID);
             long total = es.searchNonMembersCount(context, query, excludeGroup);
             List<EPerson> epersons = es.searchNonMembers(context, query, excludeGroup,
-                                                     Math.toIntExact(pageable.getOffset()),
-                                                     Math.toIntExact(pageable.getPageSize()));
+                    Math.toIntExact(pageable.getOffset()),
+                    Math.toIntExact(pageable.getPageSize()));
             return converter.toRestPage(epersons, pageable, total, utils.obtainProjection());
         } catch (SQLException e) {
             throw new RuntimeException(e.getMessage(), e);
@@ -354,28 +355,51 @@ public class EPersonRestRepository extends DSpaceObjectRestRepository<EPerson, E
         if (StringUtils.isNotBlank(request.getParameter("token"))) {
             if (!passwordChangeFound) {
                 throw new AccessDeniedException("Refused to perform the EPerson patch based on a token without " +
-                                                    "changing the password");
+                        "changing the password");
             }
         } else {
             if (passwordChangeFound && !StringUtils.equals(context.getAuthenticationMethod(), "password")) {
                 throw new AccessDeniedException("Refused to perform the EPerson patch based to change the password " +
-                                                        "for non \"password\" authentication");
+                        "for non \"password\" authentication");
             }
         }
         EPerson ePerson = es.find(context, uuid);
+
+        // Separate password operations from other (metadata, etc.) operations.
+        // patchDSpaceObject processes the entire patch via ResourcePatch, which
+        // does not support the "/password" path. If both types are mixed in one
+        // request, passing the full patch to patchDSpaceObject causes a
+        // DSpaceBadRequestException("This operation is not supported.") when it
+        // encounters the "/password" operation. So we split them: non-password
+        // operations go through the standard patch framework, password operations
+        // are handled directly below.
+        List<Operation> nonPasswordOperations = new ArrayList<>();
         for (Operation operation : patch.getOperations()) {
-            if (operation.getPath().equalsIgnoreCase("/password") && operation.getOp().equalsIgnoreCase("add")) {
-                try {
-                    patchDSpaceObject(apiCategory, model, uuid, patch);
-                } catch (Exception e) {
-                    e.printStackTrace();
+            if (!operation.getPath().equalsIgnoreCase("/password")) {
+                nonPasswordOperations.add(operation);
+            }
+        }
+
+        // Process non-password operations (metadata, etc.) via the standard patch framework.
+        if (!nonPasswordOperations.isEmpty()) {
+            patchDSpaceObject(apiCategory, model, uuid, new Patch(nonPasswordOperations));
+        }
+
+        // Process password operations.
+        // "add" operations use the standard EPersonPasswordAddOperation (via
+        // patchDSpaceObject), which parses the {new_password, current_password}
+        // JSON value, verifies the current password, and validates the new one.
+        // "replace" operations are handled directly since there is no
+        // PatchOperation that supports "replace" on "/password".
+        for (Operation operation : patch.getOperations()) {
+            if (operation.getPath().equalsIgnoreCase("/password")) {
+                if (operation.getOp().equalsIgnoreCase("add")) {
+                    patchDSpaceObject(apiCategory, model, uuid, new Patch(List.of(operation)));
+                } else if (operation.getOp().equalsIgnoreCase("replace")) {
+                    es.setPassword(ePerson, operation.getValue().toString());
+                    es.update(context, ePerson);
+                    context.commit();
                 }
-            } else if (operation.getPath().equalsIgnoreCase("/password") && operation.getOp().equalsIgnoreCase("replace")) {
-                es.setPassword(ePerson, operation.getValue().toString());
-                es.update(context, ePerson);
-                context.commit();
-            } else {
-                patchDSpaceObject(apiCategory, model, uuid, patch);
             }
         }
     }
@@ -412,7 +436,7 @@ public class EPersonRestRepository extends DSpaceObjectRestRepository<EPerson, E
      * @throws AuthorizeException
      */
     public EPersonRest mergeFromRegistrationData(
-        Context context, UUID uuid, String token, List<String> override
+            Context context, UUID uuid, String token, List<String> override
     ) throws AuthorizeException {
         try {
 
@@ -425,8 +449,8 @@ public class EPersonRestRepository extends DSpaceObjectRestRepository<EPerson, E
             }
 
             return converter.toRest(
-                accountService.mergeRegistration(context, uuid, token, override),
-                utils.obtainProjection()
+                    accountService.mergeRegistration(context, uuid, token, override),
+                    utils.obtainProjection()
             );
         } catch (SQLException e) {
             log.error(e);

@@ -49,6 +49,7 @@ import org.dspace.content.service.ItemService;
 import org.dspace.core.Context;
 import org.dspace.disseminate.service.CitationDocumentService;
 import org.dspace.eperson.EPerson;
+import org.dspace.eperson.service.EPersonService;
 import org.dspace.event.Event;
 import org.dspace.services.ConfigurationService;
 import org.dspace.services.EventService;
@@ -124,6 +125,10 @@ public class BitstreamRestController {
 
     @Autowired
     ConverterService converter;
+
+    @Autowired
+    EPersonService ePersonService;
+
 
     @Autowired
     Utils utils;
@@ -239,7 +244,7 @@ public class BitstreamRestController {
                                     () -> System.out.println("Item not found for this Bitstream id: " + bit.getID())
                             );
                 } catch (Exception e) {
-                    System.out.println(":::::::::::::::Download event not tracked:::::");
+                    //System.out.println(":::::::::::::::Download event not tracked:::::");
                 }
                 //:::::::::::::::::::::DOWNLOAD EVENT TRACK:::::::::::::::::::::END
             }
@@ -415,10 +420,19 @@ public class BitstreamRestController {
     }
 
     public void trackDownloadEvent(Context context, int action, Item item, HttpServletRequest req){
-        System.out.println("::trackDownloadEvent:::::::::::");
+        //System.out.println("::trackDownloadEvent:::::::::::");
 
         try{
-            DspaceEventInfo dspaceEventInfo=analyticsServerImp.getDspaceEventInfo(action,item.getID(), item.getType());
+
+
+            EPerson currentUser =null;
+            try {
+            currentUser=ePersonService.find(context, context.getCurrentUser().getID());
+            }catch (Exception e)
+            {
+                currentUser=null;
+            }
+            DspaceEventInfo dspaceEventInfo=analyticsServerImp.getDspaceEventInfo(currentUser,action,item.getID(), item.getType());
             if(context.getCurrentUser() != null){
                 dspaceEventInfo.setUserid(context.getCurrentUser().getID());
             }
@@ -453,8 +467,8 @@ public class BitstreamRestController {
         }
         File pdf= bitstreamStorageService.getorginalFile(context, bit);
         if(pdf!=null){
-            System.out.println("pdf:::" + pdf.getAbsolutePath());
-            System.out.println("FileExtension:::" + getFileExtension(bit.getName()));
+            //System.out.println("pdf:::" + pdf.getAbsolutePath());
+            //System.out.println("FileExtension:::" + getFileExtension(bit.getName()));
             map.put("FilePath",pdf.getAbsolutePath());
             map.put("FileExtension",getFileExtension(bit.getName()));
             return map;
@@ -483,7 +497,7 @@ public class BitstreamRestController {
     @RequestMapping(method = {RequestMethod.GET, RequestMethod.HEAD}, value = "getDocToPdf")
     public ResponseEntity<InputStreamResource> getDocToPdf(@PathVariable UUID uuid,
                                                            HttpServletRequest request) {
-        System.out.println("::getDocToPdf:::::::::::");
+        //System.out.println("::getDocToPdf:::::::::::");
         final String TEMP_DIRECTORY = getFolderTmp("DOCTOPDF");
         try {
 
@@ -499,9 +513,9 @@ public class BitstreamRestController {
                 return ResponseEntity.status(404).body(null);
             }
 
-            System.out.println("Converting DOC to PDF...");
-            System.out.println("Input File: " + file.getAbsolutePath());
-            System.out.println("Output Dir: " + TEMP_DIRECTORY);
+           // System.out.println("Converting DOC to PDF...");
+            //System.out.println("Input File: " + file.getAbsolutePath());
+            //System.out.println("Output Dir: " + TEMP_DIRECTORY);
 
             DocumentUtils.convertDocToPdfUsingLibreOffice(file.getAbsolutePath(), TEMP_DIRECTORY);
 
@@ -509,10 +523,10 @@ public class BitstreamRestController {
             String baseName = new File(file.getAbsolutePath()).getName().replaceAll("\\.(docx|doc|pptx|ppt|xlsx|xls)$", "");
             File pdfFile = new File(TEMP_DIRECTORY, baseName + ".pdf");
 
-            System.out.println("Expected PDF Path: " + pdfFile.getAbsolutePath());
+            //System.out.println("Expected PDF Path: " + pdfFile.getAbsolutePath());
 
             if (!pdfFile.exists()) {
-                System.out.println("ERROR: PDF was not generated!");
+                //System.out.println("ERROR: PDF was not generated!");
                 return ResponseEntity.status(500).body(null);
             }
 
@@ -527,15 +541,15 @@ public class BitstreamRestController {
             e.printStackTrace();
             return ResponseEntity.status(500).body(null);
         }finally {
-            System.out.println("::getDocToPdf::::delete:::::::END");
+           // System.out.println("::getDocToPdf::::delete:::::::END");
 
             try {
                 File tempDir = new File(TEMP_DIRECTORY);
                 deleteDirectoryRecursively(tempDir);
-                System.out.println("Temporary directory cleaned up: " + TEMP_DIRECTORY);
+                //System.out.println("Temporary directory cleaned up: " + TEMP_DIRECTORY);
             } catch (Exception cleanupEx) {
                 cleanupEx.printStackTrace();
-                System.out.println("Failed to clean up temp directory: ");
+                //System.out.println("Failed to clean up temp directory: ");
             }
 
         }

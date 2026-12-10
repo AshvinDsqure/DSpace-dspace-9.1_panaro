@@ -8,6 +8,7 @@
 
 package org.dspace.app.rest;
 
+import com.google.gson.Gson;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -29,6 +30,8 @@ import org.dspace.content.dto.DSpaceObjectCountDTO;
 import org.dspace.content.service.*;
 import org.dspace.core.Constants;
 import org.dspace.core.Context;
+import org.dspace.eperson.EPerson;
+import org.dspace.eperson.service.EPersonService;
 import org.dspace.event.Event;
 import org.dspace.services.ConfigurationService;
 import org.dspace.services.model.Request;
@@ -77,6 +80,9 @@ public class ItemRestController extends AbstractDSpaceRestRepository implements 
     protected Utils utils;
     @Autowired
     AnalyticsServerImpl analyticsServerImp;
+
+    @Autowired
+    EPersonService ePersonService;
 
 
     @Autowired
@@ -239,7 +245,7 @@ public class ItemRestController extends AbstractDSpaceRestRepository implements 
                 sb.append(dc_contributor_editor);
             }
             String result = sb.toString().replaceFirst("^,", "");
-            System.out.println("all author :::"+result);
+            //System.out.println("all author :::"+result);
            // String formatted = formatAuthors(sb.toString());
             String Chicago = generateChicagoCitation(result, year + "", titlem, journalTitle, volume, issue, pages, url);//CSL.makeAdhocBibliography("chicago-author-date", "text", itemData).makeString();
             String MLA = generateMLACitation(result, titlem, journalTitle, volume, issue, year + "", pages, url);
@@ -249,10 +255,10 @@ public class ItemRestController extends AbstractDSpaceRestRepository implements 
             String result1 = IEeestr.replaceFirst("^,", "");
             String IEEE = generateIEEECitation(result1, titlem, journalTitle, volume, issue, pages, year + "", month + "", url);
 
-            System.out.println("APA::::"+APA);
-            System.out.println("MLA::::"+MLA);
-            System.out.println("IEEE::::"+IEEE);
-            System.out.println("Chicago::::"+Chicago);
+//            System.out.println("APA::::"+APA);
+//            System.out.println("MLA::::"+MLA);
+//            System.out.println("IEEE::::"+IEEE);
+//            System.out.println("Chicago::::"+Chicago);
 
 
             map.put("IEEE", IEEE);
@@ -544,7 +550,7 @@ public class ItemRestController extends AbstractDSpaceRestRepository implements 
                 finalOutput.append(formattedAuthors.get(i));
             }
 
-            System.out.println(finalOutput.toString());
+            //System.out.println(finalOutput.toString());
             return finalOutput.toString();
         } else {
             return str;
@@ -690,7 +696,7 @@ public class ItemRestController extends AbstractDSpaceRestRepository implements 
                 // Build the response entity
                 return ResponseEntity.ok().headers(headers).contentType(MediaType.TEXT_PLAIN).body(refManCitation);
             } else {
-                System.out.println("Formate invalid " + formate);
+                //System.out.println("Formate invalid " + formate);
             }
         } catch (Exception e) {
             throw new RuntimeException(e.getMessage(), e);
@@ -719,7 +725,14 @@ public class ItemRestController extends AbstractDSpaceRestRepository implements 
     public void trackDspaceEvent(Context context, int action, DSpaceObject dso) {
         try {
             HttpServletRequest req = getRequestService().getCurrentRequest().getHttpServletRequest();
-            DspaceEventInfo dspaceEventInfo = analyticsServerImp.getDspaceEventInfo(action, dso.getID(), Constants.CITATION);
+            EPerson currentUser =null;
+            try {
+                currentUser=ePersonService.find(context, context.getCurrentUser().getID());
+            }catch (Exception e)
+            {
+                currentUser=null;
+            }
+            DspaceEventInfo dspaceEventInfo = analyticsServerImp.getDspaceEventInfo(currentUser,action, dso.getID(), Constants.CITATION);
             if (context.getCurrentUser() != null) {
                 dspaceEventInfo.setUserid(context.getCurrentUser().getID());
             }
@@ -747,6 +760,8 @@ public class ItemRestController extends AbstractDSpaceRestRepository implements 
                 }
             }
             analyticsServerImp.storeEvent(dspaceEventInfo);
+            //System.out.println("dspaceEventInfo::::" + new Gson().toJson(dspaceEventInfo));
+
         } catch (Exception e) {
             throw new ResourceNotFoundException("server unavailable");
         }
@@ -1297,7 +1312,7 @@ public class ItemRestController extends AbstractDSpaceRestRepository implements 
                     finalMap.put(city, responseDTO);
                     return responseDTO;
                 } else {
-                    System.out.println("in::::::::::row[5] != null && !city.equalsIgnoreCase(\"0\")");
+                    //System.out.println("in::::::::::row[5] != null && !city.equalsIgnoreCase(\"0\")");
                     return null;
                 }
             }).collect(Collectors.toList());

@@ -11,6 +11,7 @@ import org.dspace.app.rest.Parameter;
 import org.dspace.app.rest.SearchRestMethod;
 import org.dspace.app.rest.converter.EPersonConverter;
 import org.dspace.app.rest.converter.EventConverte;
+import org.dspace.app.rest.exception.UnprocessableEntityException;
 import org.dspace.app.rest.model.EventRest;
 import org.dspace.content.Event;
 import org.dspace.content.service.EventService;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -84,7 +86,10 @@ public class EventRestRepository extends DSpaceObjectRestRepository<Event, Event
                                                @Parameter(value = "userID", required = false)UUID userID,
                                                @Parameter(value = "stdate", required = false)String stdateStr,
                                                @Parameter(value = "enddate", required = false)String enddateStr,
-                                               @Parameter(value = "action", required = false)Integer action) {
+                                               @Parameter(value = "action", required = false)Integer action,
+                                               @Parameter(value = "usertype", required = false)String usertype,
+                                               @Parameter(value = "schoolname", required = false)String schoolname,
+                                               @Parameter(value = "province", required = false)String province) {
         try {
             Context context = obtainContext();
             Date startDate=null;
@@ -107,10 +112,10 @@ public class EventRestRepository extends DSpaceObjectRestRepository<Event, Event
                 action = getAction(action);
             }
 
-            int totalEvents= EventService.countfindAllByCurrentDate(context,pageable.getPageSize(), Math.toIntExact(pageable.getOffset()),startDate,endDate,ePerson,action);
-            System.out.println("totol::::::::::"+totalEvents);
-            List<Object[]> dspEvents= EventService.findAllByCurrentDate(context,pageable.getPageSize(), Math.toIntExact(pageable.getOffset()),startDate,endDate,ePerson,action);
-            System.out.println("totol:::::::size:::"+dspEvents.size());
+            int totalEvents= EventService.countfindAllByCurrentDate(context,pageable.getPageSize(), Math.toIntExact(pageable.getOffset()),startDate,endDate,ePerson,action,usertype,schoolname,province);
+            //System.out.println("totol::::::::::"+totalEvents);
+            List<Object[]> dspEvents= EventService.findAllByCurrentDate(context,pageable.getPageSize(), Math.toIntExact(pageable.getOffset()),startDate,endDate,ePerson,action,usertype,schoolname,province);
+            //System.out.println("totol:::::::size:::"+dspEvents.size());
             List<EventRest> eventRests= dspEvents.stream().filter(d->d!=null).map(d -> {
                 EventRest rest=null;
                try {
@@ -128,8 +133,56 @@ public class EventRestRepository extends DSpaceObjectRestRepository<Event, Event
         }
     }
 
-    public static Integer getAction(Integer action){
+    @SearchRestMethod(name = "getByType")
+    public Page<EventRest> getByType(@Parameter(value = "type", required = true) Integer type, Pageable pageable) {
+        try {
+            // type = 1 -> usertype
+            // type = 2 -> schoolname (to be implemented later)
+            // type = 3 -> province   (to be implemented later)
+            if (type == null) {
+                throw new UnprocessableEntityException(
+                        "Invalid value for 'type'. Currently only type=1 (usertype) is supported.");
+            }
+            Context context = obtainContext();
+            List<String> values = eventService.getByType(context, type);
+            if (values == null) {
+                values = new ArrayList<>();
+            }
 
+            List<EventRest> eventRests =null;
+
+            if(type==1) {
+                eventRests= values.stream().filter(d -> d != null).map(d -> {
+                    EventRest rest = new EventRest();
+                    rest.setUsertype(d);
+                    return rest;
+                }).collect(toList());
+            }else if(type==2) {
+                eventRests=  values.stream().filter(d -> d != null).map(d -> {
+                    EventRest rest = new EventRest();
+                    rest.setSchoolname(d);
+                    return rest;
+                }).collect(toList());
+            }else if(type==3) {
+                eventRests= values.stream().filter(d -> d != null).map(d -> {
+                    EventRest rest = new EventRest();
+                    rest.setProvince(d);
+                    return rest;
+                }).collect(toList());
+
+
+            }
+            return new PageImpl(eventRests, pageable, eventRests.size());
+
+        } catch (UnprocessableEntityException uee) {
+            throw uee;
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+
+    public static Integer getAction(Integer action){
         if(action==0){
             return org.dspace.event.Event.LOGIN;
         }else if(action==1){

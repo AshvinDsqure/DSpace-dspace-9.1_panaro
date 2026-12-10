@@ -10,16 +10,16 @@ package org.dspace.app.rest;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.dspace.app.rest.model.ExcelDTO;
-import org.dspace.app.rest.model.ItemRest;
-import org.dspace.app.rest.model.TopComunityDTO;
-import org.dspace.app.rest.model.TrendingGeolocationsDTO;
+import org.dspace.app.rest.converter.EventConverte;
+import org.dspace.app.rest.model.*;
 import org.dspace.app.rest.utils.*;
 import org.dspace.content.Item;
 import org.dspace.content.dto.DSpaceObjectCountDTO;
 import org.dspace.content.service.EventService;
 import org.dspace.content.service.ItemService;
 import org.dspace.core.Context;
+import org.dspace.eperson.EPerson;
+import org.dspace.eperson.service.EPersonService;
 import org.dspace.util.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
@@ -33,10 +33,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.ByteArrayInputStream;
 import java.sql.SQLException;
-import java.util.HashMap;
-import java.util.List;
-import java.util.UUID;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 import java.util.stream.Collectors;
+
+import static java.util.stream.Collectors.toList;
 
 @RestController
 @RequestMapping("/api/" + ItemRest.CATEGORY + "/" + ItemRest.PLURAL_NAME
@@ -47,6 +49,12 @@ public class WorkflowProcessItemReportController {
     protected Utils utils;
     @Autowired
     public ItemService itemService;
+
+    @Autowired
+    public EPersonService ePersonService;
+
+    @Autowired
+    EventConverte eventConverte;
 
     @Autowired
     public EventService eventService;
@@ -61,7 +69,7 @@ public class WorkflowProcessItemReportController {
             Context context = ContextUtil.obtainContext(request);
             String filename = "ProductivityReport.xlsx";
             List<Item> list = itemService.getDataTwoDateRangeDownload(context, startdate, enddate);
-            System.out.println("size" + list.size());
+            //System.out.println("size" + list.size());
             List<ExcelDTO> listDTo = list.stream().map(i -> {
                 String title = itemService.getMetadataFirstValue(i, "dc", "title", null, null);
                 String type = itemService.getMetadataFirstValue(i, "casefile", "case", "typename", null);
@@ -297,7 +305,82 @@ public class WorkflowProcessItemReportController {
     }
 
 
+    //ProductivityReport
+    @RequestMapping(method = RequestMethod.GET, value = "/downloadAuditReport")
+    public ResponseEntity<Resource> downloadAuditReport(HttpServletRequest request,
+                                                        @Parameter(value = "userID", required = false)UUID userID,
+                                                        @Parameter(value = "stdate", required = false)String stdate,
+                                                        @Parameter(value = "enddate", required = false)String enddate,
+                                                        @Parameter(value = "action", required = false)Integer action,
+                                                        @Parameter(value = "usertype", required = false)String usertype,
+                                                        @Parameter(value = "schoolname", required = false)String schoolname,
+                                                        @Parameter(value = "province", required = false)String province) {
+        try {
 
+            Context context = ContextUtil.obtainContext(request);
+            Date startDate=null;
+            Date endDate=null;
+            EPerson ePerson = null;
+            if(userID != null){
+                ePerson=ePersonService.find(context,userID);
+            }
+            if (stdate != null && enddate != null){
+                DateTimeFormatter formatter_1 = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+                LocalDate local_date_1 = LocalDate.parse(stdate, formatter_1);
+                LocalDate local_date_2 = LocalDate.parse(enddate, formatter_1);
+                startDate = java.sql.Date.valueOf(local_date_1);
+                endDate = java.sql.Date.valueOf(local_date_2);
+                System.out.println(stdate);
+                System.out.println(enddate);
+
+            }
+            if(action!=null) {
+                action = getAction(action);
+            }
+            String filename = "downloadAuditReport.xlsx";
+            List<Object[]> dspEvents= eventService.findAllByCurrentDate(context,null, null,startDate,endDate,ePerson,action,usertype,schoolname,province);
+
+           // System.out.println("size" + dspEvents.size());
+            List<EventRest> eventRests= dspEvents.stream().filter(Objects::nonNull).map(d -> {
+                EventRest rest=null;
+                try {
+                    rest =eventConverte.convertbyDTO(d,context,utils.obtainProjection());
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                    //System.out.println("error "+ex.getMessage());
+                }
+                return rest;
+            }).filter(Objects::nonNull).collect(toList());
+
+            ByteArrayInputStream in = ExcelHelper.tutorialsToExcelAuditReport(eventRests);
+            InputStreamResource file = new InputStreamResource(in);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + filename)
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(file);
+        } catch (SQLException e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
+    }
+    public static Integer getAction(Integer action){
+        if(action==0){
+            return org.dspace.event.Event.LOGIN;
+        }else if(action==1){
+            return org.dspace.event.Event.VIEW;
+        }else if(action==2){
+            return org.dspace.event.Event.SEARCH;
+        }else if(action==3){
+            return org.dspace.event.Event.DOWNLOAD;
+        }else if(action==4){
+            return org.dspace.event.Event.CREATE;
+        }else if(action==5){
+            return org.dspace.event.Event.MODIFY_METADATA;
+        }else if(action==6){
+            return org.dspace.event.Event.REMOVE;
+        }else{
+            return action;
+        }
+    }
 
 
 }

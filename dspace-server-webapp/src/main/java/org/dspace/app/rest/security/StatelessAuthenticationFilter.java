@@ -134,13 +134,13 @@ public class StatelessAuthenticationFilter extends BasicAuthenticationFilter {
         String user=request.getParameter("user");
         String password=request.getParameter("password");
         if (catptchauuid != null && captcha != null) {
-            System.out.println("uuid :"+catptchauuid);
-            System.out.println("captcha :"+captcha);
+            //System.out.println("uuid :"+catptchauuid);
+            //System.out.println("captcha :"+captcha);
             Cache captchaCache1 = cacheManager.getCache("captchaCache");
             if (captchaCache1 != null) {
                 Cache.ValueWrapper valueWrapper = captchaCache1.get(catptchauuid);
                 String catchcaptch = valueWrapper.get().toString();
-                System.out.println("in manager cash catchcaptch:"+catchcaptch);
+              //  System.out.println("in manager cash catchcaptch:"+catchcaptch);
                 if(!captcha.equalsIgnoreCase(catchcaptch)){
                     res.sendError(HttpServletResponse.SC_NOT_ACCEPTABLE, "Captcha does not match!");
                     System.out.println(" Captcha does not match!  ");

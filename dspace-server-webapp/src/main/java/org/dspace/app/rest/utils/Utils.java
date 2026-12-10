@@ -282,7 +282,7 @@ public class Utils {
     public DSpaceRestRepository getResourceRepositoryByCategoryAndModel(String apiCategory, String modelPlural)
             throws RepositoryNotFoundException {
         try {
-            System.out.println("apiCategory::"+apiCategory + "." + modelPlural);
+            //System.out.println("apiCategory::"+apiCategory + "." + modelPlural);
             return applicationContext.getBean(apiCategory + "." + modelPlural, DSpaceRestRepository.class);
         } catch (NoSuchBeanDefinitionException e) {
             throw new RepositoryNotFoundException(apiCategory, modelPlural);

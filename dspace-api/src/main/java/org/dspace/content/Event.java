@@ -67,6 +67,14 @@ public class Event extends DSpaceObject {
     private EPerson userid;
     @Column(name = "documenttype")
     private Integer documenttype;
+    @Column(name = "usertype")
+    private String usertype;
+    @Column(name = "schoolname")
+    private String schoolname;
+    @Column(name = "province")
+    private String province;
+
+
 
     @Override
     public int getType() {
@@ -162,5 +170,29 @@ public class Event extends DSpaceObject {
     }
     public void setDocumenttype(Integer documenttype) {
         this.documenttype = documenttype;
+    }
+
+    public String getUsertype() {
+        return usertype;
+    }
+
+    public void setUsertype(String usertype) {
+        this.usertype = usertype;
+    }
+
+    public String getSchoolname() {
+        return schoolname;
+    }
+
+    public void setSchoolname(String schoolname) {
+        this.schoolname = schoolname;
+    }
+
+    public String getProvince() {
+        return province;
+    }
+
+    public void setProvince(String province) {
+        this.province = province;
     }
 }

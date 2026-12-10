@@ -30,6 +30,10 @@ public class EventRest extends DSpaceObjectRest {
     private String title;
     private Date actionDate;
     private String dspaceObject;
+    private String usertype;
+    private String schoolname;
+    private String province;
+
 
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String entityType = null;
@@ -111,6 +115,30 @@ public class EventRest extends DSpaceObjectRest {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public String getUsertype() {
+        return usertype;
+    }
+
+    public void setUsertype(String usertype) {
+        this.usertype = usertype;
+    }
+
+    public String getSchoolname() {
+        return schoolname;
+    }
+
+    public void setSchoolname(String schoolname) {
+        this.schoolname = schoolname;
+    }
+
+    public String getProvince() {
+        return province;
+    }
+
+    public void setProvince(String province) {
+        this.province = province;
     }
 
 }

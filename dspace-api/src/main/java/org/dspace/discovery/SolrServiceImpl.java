@@ -458,11 +458,11 @@ public class SolrServiceImpl implements SearchService, IndexingService {
                 return;
             }
             long start = Instant.now().toEpochMilli();
-            System.out.println("SOLR Search Optimize -- Process Started:" + start);
+            //System.out.println("SOLR Search Optimize -- Process Started:" + start);
             solrSearchCore.getSolr().optimize();
             long finish = Instant.now().toEpochMilli();
-            System.out.println("SOLR Search Optimize -- Process Finished:" + finish);
-            System.out.println("SOLR Search Optimize -- Total time taken:" + (finish - start) + " (ms).");
+            //System.out.println("SOLR Search Optimize -- Process Finished:" + finish);
+            //System.out.println("SOLR Search Optimize -- Total time taken:" + (finish - start) + " (ms).");
         } catch (SolrServerException | IOException e) {
             System.err.println(e.getMessage());
         }

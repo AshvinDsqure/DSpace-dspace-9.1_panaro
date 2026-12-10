@@ -115,9 +115,9 @@ public class DocumentUtils {
         // Read and log process output (important for debugging)
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
             String line;
-            System.out.println("LibreOffice Output:");
+            //System.out.println("LibreOffice Output:");
             while ((line = reader.readLine()) != null) {
-                System.out.println(line);
+                //System.out.println(line);
             }
         }
         try {
@@ -127,13 +127,13 @@ public class DocumentUtils {
                 throw new RuntimeException("LibreOffice conversion failed with exit code: " + exitCode);
             }
 
-            System.out.println("Conversion completed successfully. Output directory: " + outputDir);
+            //System.out.println("Conversion completed successfully. Output directory: " + outputDir);
 
             // Optional: Log files in output directory after conversion
             File[] files = new File(outputDir).listFiles();
             if (files != null) {
                 for (File f : files) {
-                    System.out.println("Generated file: " + f.getAbsolutePath());
+                    //System.out.println("Generated file: " + f.getAbsolutePath());
                 }
             }
 

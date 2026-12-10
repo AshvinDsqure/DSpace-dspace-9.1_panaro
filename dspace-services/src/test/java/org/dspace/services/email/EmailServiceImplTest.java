@@ -58,7 +58,7 @@ public class EmailServiceImplTest
     @Test
     public void testGetSession()
         throws MessagingException {
-        System.out.println("getSession");
+        //System.out.println("getSession");
         Session session;
         EmailService instance = getService(EmailServiceImpl.class);
 
@@ -78,7 +78,7 @@ public class EmailServiceImplTest
      */
     @Test
     public void testGetAuthenticatedInstance() {
-        System.out.println("getSession");
+        //System.out.println("getSession");
         ConfigurationService cfg = getKernel().getConfigurationService();
 
         // Save existing values.
@@ -106,7 +106,7 @@ public class EmailServiceImplTest
      */
     @Test
     public void testGetPasswordAuthentication() {
-        System.out.println("getPasswordAuthentication");
+        //System.out.println("getPasswordAuthentication");
         ConfigurationService cfg = getKernel().getConfigurationService();
 
         // Save existing values.

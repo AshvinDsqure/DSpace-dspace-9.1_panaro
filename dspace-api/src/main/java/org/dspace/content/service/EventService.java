@@ -83,9 +83,20 @@ public interface EventService extends DSpaceObjectService<Event>,DSpaceObjectLeg
     public List<Object[]> findAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user, Integer action) throws SQLException;
     public int countfindAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user,Integer action) throws SQLException;
 
+    public List<Object[]> findAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user, Integer action, String usertype, String schoolname, String province) throws SQLException;
+    public int countfindAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user,Integer action, String usertype, String schoolname, String province) throws SQLException;
+
     public Event getEventById(Context context,UUID uuid);
 
     public List<DSpaceObjectCountDTO> getTopMostViewBarchartContry(Context context, Integer action, Integer datetype, Integer top, String type, UUID collectionorcomunityid) throws SQLException;
+
+    public List<String> getByType(Context context, Integer type) throws SQLException;
+
+    public List<Object[]> findActivityByType(Context context, String type) throws SQLException;
+
+    public List<Object[]> findActivityByType(Context context, String type, Date startDate, Date endDate,
+                                              EPerson user, Integer action, String usertype,
+                                              String schoolname, String province) throws SQLException;
 
 
 

@@ -147,6 +147,6 @@ public class ChecksumUtils {
      */
     public static void main(String[] args)
         throws NoSuchAlgorithmException, IOException {
-        System.out.println(ChecksumUtils.generateMD5(args[0]));
+        //System.out.println(ChecksumUtils.generateMD5(args[0]));
     }
 }

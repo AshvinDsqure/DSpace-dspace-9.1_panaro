@@ -18,6 +18,9 @@ public class DspaceEventInfo {
     private UUID parenCollection=null;
     private UUID parenCommunity=null;
     private  String ip;
+    private  String usertype;
+    private  String schoolname;
+    private  String province;
 
     public String getTitle() {
         return title;
@@ -89,5 +92,29 @@ public class DspaceEventInfo {
 
     public void setIp(String ip) {
         this.ip = ip;
+    }
+
+    public String getUsertype() {
+        return usertype;
+    }
+
+    public void setUsertype(String usertype) {
+        this.usertype = usertype;
+    }
+
+    public String getSchoolname() {
+        return schoolname;
+    }
+
+    public void setSchoolname(String schoolname) {
+        this.schoolname = schoolname;
+    }
+
+    public String getProvince() {
+        return province;
+    }
+
+    public void setProvince(String province) {
+        this.province = province;
     }
 }

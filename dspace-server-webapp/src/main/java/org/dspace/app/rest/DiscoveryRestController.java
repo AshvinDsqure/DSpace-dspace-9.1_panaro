@@ -40,6 +40,8 @@ import org.dspace.app.rest.utils.ContextUtil;
 import org.dspace.app.rest.utils.Utils;
 import org.dspace.core.Constants;
 import org.dspace.core.Context;
+import org.dspace.eperson.EPerson;
+import org.dspace.eperson.service.EPersonService;
 import org.dspace.event.Event;
 import org.dspace.services.RequestService;
 import org.dspace.services.model.Request;
@@ -82,6 +84,9 @@ public class DiscoveryRestController implements InitializingBean {
     private ConverterService converter;
 
     protected RequestService requestService = new DSpace().getRequestService();
+
+    @Autowired
+    EPersonService ePersonService;
 
     @Autowired
     AnalyticsServerImpl analyticsServerImp;
@@ -156,7 +161,7 @@ public class DiscoveryRestController implements InitializingBean {
                                                   List<SearchFilter> searchFilters,
                                                   Pageable page) throws Exception {
 
-        System.out.println("DiscoveryRestController.getSearchObjects called::::::");
+        //System.out.println("DiscoveryRestController.getSearchObjects called::::::");
 
         Context context=getContext();
         dsoTypes = emptyIfNull(dsoTypes);
@@ -270,8 +275,15 @@ public class DiscoveryRestController implements InitializingBean {
 
     public void trackDspaceEvent(Context context, int action, String title) {
         try {
+            EPerson currentUser =null;
+            try {
+                currentUser=ePersonService.find(context, context.getCurrentUser().getID());
+            }catch (Exception e)
+            {
+                currentUser=null;
+            }
             HttpServletRequest req = requestService.getCurrentRequest().getHttpServletRequest();
-            DspaceEventInfo dspaceEventInfo = analyticsServerImp.getDspaceEventInfo(action, null, Constants.SEARCH);
+            DspaceEventInfo dspaceEventInfo = analyticsServerImp.getDspaceEventInfo(currentUser,action, null, Constants.SEARCH);
             if (context.getCurrentUser() != null) {
                 dspaceEventInfo.setUserid(context.getCurrentUser().getID());
             }

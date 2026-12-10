@@ -40,6 +40,7 @@ import org.dspace.core.Constants;
 import org.dspace.core.Context;
 import org.dspace.eperson.EPerson;
 import org.dspace.eperson.EPersonServiceImpl;
+import org.dspace.eperson.service.EPersonService;
 import org.dspace.event.Event;
 import org.dspace.services.ConfigurationService;
 import org.dspace.submit.factory.SubmissionServiceFactory;
@@ -107,6 +108,9 @@ public class WorkflowItemRestRepository extends DSpaceRestRepository<WorkflowIte
 
     @Autowired
     AnalyticsServerImpl analyticsServerImp;
+    @Autowired
+    EPersonService ePersonService;
+
 
     @Autowired
     ClaimedTaskService claimedTaskService;
@@ -337,7 +341,15 @@ public class WorkflowItemRestRepository extends DSpaceRestRepository<WorkflowIte
     }
     public void trackDspaceEvent(Context context,UUID dsoID,int action,String ip,String name){
         try{
-            DspaceEventInfo dspaceEventInfo=analyticsServerImp.getDspaceEventInfo(action,dsoID, Constants.ITEM);
+
+            EPerson currentUser =null;
+            try {
+                currentUser=ePersonService.find(context, context.getCurrentUser().getID());
+            }catch (Exception e)
+            {
+                currentUser=null;
+            }
+            DspaceEventInfo dspaceEventInfo=analyticsServerImp.getDspaceEventInfo(currentUser,action,dsoID, Constants.ITEM);
             if(context.getCurrentUser() != null){
                 dspaceEventInfo.setUserid(context.getCurrentUser().getID());
             }

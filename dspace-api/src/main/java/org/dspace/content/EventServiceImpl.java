@@ -231,8 +231,8 @@ public class EventServiceImpl extends DSpaceObjectServiceImpl<Event> implements 
     @Override
     public List<Object[]> getTrendingTypes(Context context, Integer top,Integer datetype,String type,UUID collectioncommunity) throws SQLException {
         MetadataField metadataFieldstitle = metadataFieldService.findByElement(context, MetadataSchemaEnum.DC.getName(), "type", null);
-        System.out.println("::MetadataField::ID:"+metadataFieldstitle.getID());
-        System.out.println("::MetadataField::element:"+metadataFieldstitle.getElement());
+        //System.out.println("::MetadataField::ID:"+metadataFieldstitle.getID());
+        //System.out.println("::MetadataField::element:"+metadataFieldstitle.getElement());
         return eventDAO.getTrendingTypes(context, top,datetype,type,collectioncommunity,metadataFieldstitle);
     }
 
@@ -296,12 +296,22 @@ public class EventServiceImpl extends DSpaceObjectServiceImpl<Event> implements 
 
     @Override
     public List<Object[]> findAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user, Integer action) throws SQLException{
-        return eventDAO.findAllByCurrentDate(context,limit,offset,startDate,endDate,user,action);
+        return findAllByCurrentDate(context, limit, offset, startDate, endDate, user, action, null, null, null);
+    }
+
+    @Override
+    public List<Object[]> findAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user, Integer action, String usertype, String schoolname, String province) throws SQLException {
+        return eventDAO.findAllByCurrentDate(context,limit,offset,startDate,endDate,user,action,usertype,schoolname,province);
     }
 
     @Override
     public int countfindAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user,Integer action) throws SQLException {
-        return eventDAO.countfindAllByCurrentDate(context,limit,offset,startDate,endDate,user,action);
+        return countfindAllByCurrentDate(context, limit, offset, startDate, endDate, user, action, null, null, null);
+    }
+
+    @Override
+    public int countfindAllByCurrentDate(Context context, Integer limit, Integer offset, Date startDate, Date endDate, EPerson user,Integer action, String usertype, String schoolname, String province) throws SQLException {
+        return eventDAO.countfindAllByCurrentDate(context,limit,offset,startDate,endDate,user,action,usertype,schoolname,province);
     }
 
     @Override
@@ -316,6 +326,24 @@ public class EventServiceImpl extends DSpaceObjectServiceImpl<Event> implements 
     @Override
     public List<DSpaceObjectCountDTO> getTopMostViewBarchartContry(Context context, Integer action, Integer datetype, Integer top, String type, UUID collectionorcomunityid) throws SQLException {
         return eventDAO.getTopMostViewBarchartContry(context,action,datetype,top,type,collectionorcomunityid);
+    }
+
+    @Override
+    public List<String> getByType(Context context, Integer type) throws SQLException {
+        return eventDAO.getByType(context, type);
+    }
+
+    @Override
+    public List<Object[]> findActivityByType(Context context, String type) throws SQLException {
+        return eventDAO.findActivityByType(context, type);
+    }
+
+    @Override
+    public List<Object[]> findActivityByType(Context context, String type, Date startDate, Date endDate,
+                                              EPerson user, Integer action, String usertype,
+                                              String schoolname, String province) throws SQLException {
+        return eventDAO.findActivityByType(context, type, startDate, endDate, user, action,
+                usertype, schoolname, province);
     }
 
 }

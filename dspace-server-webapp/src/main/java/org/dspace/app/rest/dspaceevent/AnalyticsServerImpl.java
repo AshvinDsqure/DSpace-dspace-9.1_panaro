@@ -9,6 +9,8 @@ package org.dspace.app.rest.dspaceevent;
 
 import org.dspace.app.rest.dspaceevent.constant.DspaceEventAction;
 import org.dspace.app.rest.dspaceevent.models.DspaceEventInfo;
+import org.dspace.core.Context;
+import org.dspace.eperson.EPerson;
 import org.dspace.services.ConfigurationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -37,20 +39,24 @@ public class AnalyticsServerImpl {
             HttpHeaders headers = new HttpHeaders();
             headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));
             HttpEntity<DspaceEventInfo> entity = new HttpEntity<DspaceEventInfo>(dspaceEventInfo, headers);
-            System.out.println("Event url:::"+baseurl + DspaceEventAction.DSPACEEVNT);
+            //System.out.println("Event url:::"+baseurl + DspaceEventAction.DSPACEEVNT);
             responce= restTemplate.exchange(baseurl + DspaceEventAction.DSPACEEVNT, HttpMethod.POST, entity, String.class).getBody();
+           // System.out.println("Event response:::"+responce);
         }catch (Exception e){
             System.out.println("error::"+e.getMessage());
             //e.printStackTrace();
         }
         return  responce;
     }
-    public  DspaceEventInfo getDspaceEventInfo(int action, UUID dsapceObjectid,int dspaceObjectType){
+    public  DspaceEventInfo getDspaceEventInfo(EPerson ePerson,int action, UUID dsapceObjectid, int dspaceObjectType){
         DspaceEventInfo dspaceEventInfo=new DspaceEventInfo();
         dspaceEventInfo.setAction(action);
         dspaceEventInfo.setAction_date(new Date());
         dspaceEventInfo.setDspaceobjectid(dsapceObjectid);
         dspaceEventInfo.setDspaceobjecttype(dspaceObjectType);
+        dspaceEventInfo.setUsertype(ePerson!=null&&ePerson.getUserType()!=null?ePerson.getUserType():"anonymous");
+        dspaceEventInfo.setSchoolname(ePerson!=null&&ePerson.getSchoolName()!=null?ePerson.getSchoolName():"anonymous");
+        dspaceEventInfo.setProvince(ePerson!=null&&ePerson.getProvince()!=null?ePerson.getProvince():"anonymous");
         return dspaceEventInfo;
     }
 }

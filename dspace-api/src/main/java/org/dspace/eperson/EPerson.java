@@ -246,6 +246,16 @@ public class EPerson extends CacheableDSpaceObject implements DSpaceObjectLegacy
     public String getFirstName() {
         return getePersonService().getMetadataFirstValue(this, "eperson", "firstname", null, Item.ANY);
     }
+    public String getUserType() {
+        return getePersonService().getMetadataFirstValue(this, "eperson", "user", "type", Item.ANY);
+    }
+    public String getSchoolName() {
+        return getePersonService().getMetadataFirstValue(this, "eperson", "school", "name", Item.ANY);
+    }
+    public String getProvince() {
+        return getePersonService().getMetadataFirstValue(this, "eperson", "province", null, Item.ANY);
+    }
+
 
     /**
      * Set the eperson's first name

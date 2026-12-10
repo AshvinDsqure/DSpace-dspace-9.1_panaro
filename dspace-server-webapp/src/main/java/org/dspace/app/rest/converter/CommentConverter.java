@@ -71,7 +71,7 @@ public class CommentConverter extends DSpaceObjectConverter<Comment, CommentRest
             obj.setCommenttype(rest.getCommenttype());
         }
         if (rest.getItemRest() != null) {
-            System.out.println("rest.getItemRest():::set:"+rest.getItemRest().getId());
+            //System.out.println("rest.getItemRest():::set:"+rest.getItemRest().getId());
             obj.setItem(itemConverter.convert(rest.getItemRest(), context));
         }
         if (rest.getRatingcount() != null) {

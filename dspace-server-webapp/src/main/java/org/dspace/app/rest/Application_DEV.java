@@ -168,7 +168,7 @@ public class Application_DEV {
                 // Get allowed origins for api and iiif endpoints.
                 String[] corsAllowedOrigins = configuration
                         .getCorsAllowedOrigins(configuration.getCorsAllowedOriginsConfig());
-                System.out.println(Arrays.toString(corsAllowedOrigins));
+                //System.out.println(Arrays.toString(corsAllowedOrigins));
                 String[] iiifAllowedOrigins = configuration
                         .getCorsAllowedOrigins(configuration.getIiifAllowedOriginsConfig());
                 boolean corsAllowCredentials = configuration.getCorsAllowCredentials();

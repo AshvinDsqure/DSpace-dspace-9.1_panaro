@@ -26,6 +26,8 @@ import org.dspace.content.DSpaceObject;
 import org.dspace.content.Item;
 import org.dspace.content.service.DSpaceObjectService;
 import org.dspace.core.Context;
+import org.dspace.eperson.EPerson;
+import org.dspace.eperson.service.EPersonService;
 import org.dspace.event.Event;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.rest.webmvc.ResourceNotFoundException;
@@ -43,6 +45,10 @@ public abstract class DSpaceObjectRestRepository<M extends DSpaceObject, R exten
 
     @Autowired
     AnalyticsServerImpl analyticsServerImp;
+
+    @Autowired
+    EPersonService ePersonService;
+
 
     @Autowired
     ResourcePatch<M> resourcePatch;
@@ -78,13 +84,21 @@ public abstract class DSpaceObjectRestRepository<M extends DSpaceObject, R exten
 
         if(dso.getType()!=7) {
             try {
-                DspaceEventInfo dspaceEventInfo = analyticsServerImp.getDspaceEventInfo(Event.MODIFY_METADATA, dso.getID(), dso.getType());
+
+                EPerson currentUser =null;
+                try {
+                    currentUser=ePersonService.find(context, context.getCurrentUser().getID());
+                }catch (Exception e)
+                {
+                    currentUser=null;
+                }
+                DspaceEventInfo dspaceEventInfo = analyticsServerImp.getDspaceEventInfo(currentUser,Event.MODIFY_METADATA, dso.getID(), dso.getType());
                 if (context.getCurrentUser() != null) {
                     dspaceEventInfo.setUserid(context.getCurrentUser().getID());
                 }
                 dspaceEventInfo.setTitle(dso.getName());
                 dspaceEventInfo.setIp(req.getRemoteAddr());
-                // System.out.println("dspaceEventInfo::::" + new Gson().toJson(dspaceEventInfo));
+                System.out.println("dspaceEventInfo::::" + new Gson().toJson(dspaceEventInfo));
                 analyticsServerImp.storeEvent(dspaceEventInfo);
             } catch (Exception e) {
                 e.printStackTrace();
@@ -100,7 +114,14 @@ public abstract class DSpaceObjectRestRepository<M extends DSpaceObject, R exten
     public void trackDspaceEvent(Context context,int action,DSpaceObject dso){
         try{
             HttpServletRequest req = getRequestService().getCurrentRequest().getHttpServletRequest();
-            DspaceEventInfo dspaceEventInfo=analyticsServerImp.getDspaceEventInfo(action,dso.getID(), dso.getType());
+            EPerson currentUser =null;
+            try {
+                currentUser=ePersonService.find(context, context.getCurrentUser().getID());
+            }catch (Exception e)
+            {
+                currentUser=null;
+            }
+            DspaceEventInfo dspaceEventInfo=analyticsServerImp.getDspaceEventInfo(currentUser,action,dso.getID(), dso.getType());
             if(context.getCurrentUser() != null){
                 dspaceEventInfo.setUserid(context.getCurrentUser().getID());
             }

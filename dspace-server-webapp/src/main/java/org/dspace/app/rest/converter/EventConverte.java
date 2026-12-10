@@ -127,6 +127,13 @@ public class EventConverte extends DSpaceObjectConverter<Event, EventRest>
                     dspaceEventRest.setItem(itemConverter.convert(i, projection));
                 }
             }
+            if (o[7] != null) {
+                dspaceEventRest.setSchoolname(o[7].toString());
+            }
+            if (o[8] != null) {
+                dspaceEventRest.setProvince(o[8].toString());
+            }
+
         } catch (Exception e) {
             e.printStackTrace();
         }

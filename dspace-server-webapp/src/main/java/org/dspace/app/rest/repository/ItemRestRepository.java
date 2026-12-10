@@ -134,7 +134,7 @@ public class ItemRestRepository extends DSpaceObjectRestRepository<Item, ItemRes
                 String owningCollectionUuidString = req.getParameter("embed");
                 String feature  = req.getParameter("feature");
                 if (owningCollectionUuidString.equals("feature")&&feature.equals("canEditMetadata")) {
-                    System.out.println(":::::::TRACK Event.VIEW :::::::::::");
+                    //System.out.println(":::::::TRACK Event.VIEW :::::::::::");
                     this.trackDspaceEvent(context, Event.VIEW, item);
                 }
             }
@@ -591,8 +591,8 @@ public class ItemRestRepository extends DSpaceObjectRestRepository<Item, ItemRes
             @Parameter(value = "startdate", required = true) String startdate,
             @Parameter(value = "enddate", required = true) String enddate,
             Pageable pageable) {
-        System.out.println("::startdate::"+startdate);
-        System.out.println("::enddate::"+enddate);
+        //System.out.println("::startdate::"+startdate);
+        //System.out.println("::enddate::"+enddate);
 
         try {
             Context context = obtainContext();

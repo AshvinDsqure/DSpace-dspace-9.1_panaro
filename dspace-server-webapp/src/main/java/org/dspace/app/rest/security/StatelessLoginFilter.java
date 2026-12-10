@@ -8,7 +8,9 @@
 package org.dspace.app.rest.security;
 
 import java.io.IOException;
+import java.util.UUID;
 
+import com.google.gson.Gson;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,12 +23,17 @@ import org.dspace.app.rest.dspaceevent.models.DspaceEventInfo;
 import org.dspace.app.rest.utils.ContextUtil;
 import org.dspace.core.Constants;
 import org.dspace.core.Context;
+import org.dspace.eperson.EPerson;
+import org.dspace.eperson.service.EPersonService;
 import org.dspace.event.Event;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.web.context.WebApplicationContext;
+import org.springframework.web.context.support.WebApplicationContextUtils;
 
 /**
  * This class will filter /api/authn/login requests to try and authenticate them. Keep in mind, this filter runs *after*
@@ -45,6 +52,10 @@ public class StatelessLoginFilter extends AbstractAuthenticationProcessingFilter
     protected RestAuthenticationService restAuthenticationService;
 
     protected AnalyticsServerImpl analyticsServerImp;
+
+    @Autowired
+    EPersonService ePersonService;
+
 
     @Override
     public void afterPropertiesSet() {
@@ -120,20 +131,55 @@ public class StatelessLoginFilter extends AbstractAuthenticationProcessingFilter
         log.debug("Authentication successful for EPerson {}", dSpaceAuthentication::getName);
         Context context= ContextUtil.obtainContext(req);
 
+        // Read EPerson metadata BEFORE addAuthenticationDataForUser(), because
+        // that method may close/commit the Hibernate session, after which lazy
+        // loading of EPerson metadata throws LazyInitializationException.
+        UUID userId = null;
+        String userType = "anonymous";
+        String schoolName = "anonymous";
+        String province = "anonymous";
+        EPerson eperson = context.getCurrentUser();
+        if (eperson != null) {
+            userId = eperson.getID();
+            try {
+                String u = eperson.getUserType();
+                if (u != null) { userType = u; }
+            } catch (Exception e) { log.warn("Could not read eperson.user.type: {}", e.getMessage()); }
+            try {
+                String s = eperson.getSchoolName();
+                if (s != null) { schoolName = s; }
+            } catch (Exception e) { log.warn("Could not read eperson.school.name: {}", e.getMessage()); }
+            try {
+                String p = eperson.getProvince();
+                if (p != null) { province = p; }
+            } catch (Exception e) { log.warn("Could not read eperson.province: {}", e.getMessage()); }
+        }
+
         restAuthenticationService.addAuthenticationDataForUser(req, res, dSpaceAuthentication, false);
         try{
-            trackDspaceEvent(context, Event.LOGIN,"Login",req);
+            trackDspaceEvent(context, Event.LOGIN,"Login",req, userId, userType, schoolName, province);
         }catch (Exception e){
             e.printStackTrace();
         }
    }
 
-    public void trackDspaceEvent(Context context, int action, String title, HttpServletRequest req) {
+    public void trackDspaceEvent(Context context, int action, String title, HttpServletRequest req,
+                                 UUID userId, String userType, String schoolName, String province) {
         try {
-            DspaceEventInfo dspaceEventInfo = analyticsServerImp.getDspaceEventInfo(action, null, Constants.LOGIN);
-            if (context.getCurrentUser() != null) {
-                dspaceEventInfo.setUserid(context.getCurrentUser().getID());
+            if (analyticsServerImp == null) {
+                WebApplicationContext ctx = WebApplicationContextUtils
+                        .getRequiredWebApplicationContext(req.getServletContext());
+                analyticsServerImp = ctx.getBean(AnalyticsServerImpl.class);
             }
+
+            DspaceEventInfo dspaceEventInfo = analyticsServerImp.getDspaceEventInfo(null, action, null, Constants.LOGIN);
+            // Set values read before the session was closed; do NOT re-fetch EPerson here.
+            if (userId != null) {
+                dspaceEventInfo.setUserid(userId);
+            }
+            dspaceEventInfo.setUsertype(userType);
+            dspaceEventInfo.setSchoolname(schoolName);
+            dspaceEventInfo.setProvince(province);
             dspaceEventInfo.setTitle(title);
             dspaceEventInfo.setIp(req.getRemoteAddr());
             analyticsServerImp.storeEvent(dspaceEventInfo);
